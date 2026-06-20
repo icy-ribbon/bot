@@ -719,7 +719,7 @@ def start_bot():
                 return
 
         # ===================================================
-        # INVENTORY VIEWER (!inv @user)
+        # INVENTORY VIEWER (!inv @user) - ONLY SHOW TRADEABLE ROLES USER ACTUALLY HAS
         # ===================================================
         if content_lower.startswith("!inv "):
             if not message.mentions:
@@ -737,41 +737,31 @@ def start_bot():
                 await message.reply(f"🔒 **{target_member.display_name}**'s inventory is hidden.")
                 return
             
-            # Build inventory display
-            inventory_text = f"📦 **{target_member.display_name}'s Inventory**\n━━━━━━━━━━━━━━━━━━━━━━\n"
+            # Build inventory display - ONLY SHOW TRADEABLE ROLES THE USER IS IN
+            inventory_text = f"📦 **{target_member.display_name}'s Tradeable Roles**\n━━━━━━━━━━━━━━━━━━━━━━\n"
             
             tradeable_roles_list = []
-            sellable_roles_list = []
             
-            # Check if user has inventory
-            if target_uid in user_inventory and user_inventory[target_uid]:
-                for code, info in user_inventory[target_uid].items():
+            # Check if user has tradeable roles IN THE GUILD
+            for code, trade_info in tradeable_roles.items():
+                role = message.guild.get_role(trade_info["role_id"])
+                if role and role in target_member.roles:
+                    # User is in this role AND it's tradeable
                     if inventory_visibility == "anonymous":
-                        # Hide role codes
-                        role_str = f"• {info['role_name']}"
+                        role_str = f"• {trade_info['role_name']}"
                     else:
-                        # Show codes (public)
-                        role_str = f"• **[{code}]** {info['role_name']}"
-                    
-                    if code in tradeable_roles:
-                        tradeable_roles_list.append(role_str)
-                    if code in sellable_roles:
-                        sell_price = sellable_roles[code]['sell_price']
-                        sellable_roles_list.append(role_str + f" (Sell for: **{sell_price} Coins**)")
+                        role_str = f"• **[{code}]** {trade_info['role_name']}"
+                    tradeable_roles_list.append(role_str)
             
             if tradeable_roles_list:
-                inventory_text += f"**🔄 TRADEABLE ROLES:**\n" + "\n".join(tradeable_roles_list) + "\n\n"
-            
-            if sellable_roles_list:
-                inventory_text += f"**💰 SELLABLE ROLES:**\n" + "\n".join(sellable_roles_list) + "\n\n"
-            
-            if not tradeable_roles_list and not sellable_roles_list:
-                inventory_text += "**❌ {user} has no roles**\n\n"
+                inventory_text += "\n".join(tradeable_roles_list)
+            else:
+                inventory_text += "**❌ No tradeable roles**"
             
             # Add stats
             coins = get_coins(target_uid)
             limit = user_limits.get(target_uid, DEFAULT_LIMIT)
-            inventory_text += f"**💰 Coins:** {coins}\n"
+            inventory_text += f"\n\n**💰 Coins:** {coins}\n"
             inventory_text += f"**📉 Chat Limit:** {limit}"
             
             await message.reply(inventory_text)
@@ -1235,7 +1225,7 @@ def start_bot():
             try:
                 await target_member.send(
                     f"🔔 **Incoming Role Trade Request!**\n"
-                    f"━━━━━��━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
                     f"👤 **{display_name}** wants to trade with you.\n\n"
                     f"{trade_summary}"
                     f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
